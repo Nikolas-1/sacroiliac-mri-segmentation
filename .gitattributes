@@ -1,0 +1,2 @@
+* text=auto
+models/resnet34-imagenet/*.pt filter=lfs diff=lfs merge=lfs -text

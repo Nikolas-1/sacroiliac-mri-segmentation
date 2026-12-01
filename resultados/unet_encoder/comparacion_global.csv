@@ -1,0 +1,7 @@
+experimento,dice_prueba (9 folds),folds convergidos,dice_prueba (convergidos),dice_entreno (9 folds),hd95_px (folds con predicción),cortes_fp (media),intentos (media)
+80 ép. desde cero · sin aug.,0.092 ± 0.146,2/9,0.337,0.217 ± 0.370,129.8,13.4,—
+80 ép. desde cero · con aug.,0.057 ± 0.112,1/9,0.352,0.083 ± 0.168,126.8,13.9,—
+150 ép. desde cero · sin aug.,0.331 ± 0.317,5/9,0.576,0.475 ± 0.431,57.8,7.6,—
+150 ép. desde cero · con aug.,0.155 ± 0.305,2/9,0.691,0.194 ± 0.383,98.6,5.3,—
+150 ép. encoder ResNet34 · sin aug.,0.705 ± 0.085,9/9,0.705,0.973 ± 0.019,18.3,3.1,1.0
+150 ép. encoder ResNet34 · con aug.,0.747 ± 0.065,9/9,0.747,0.948 ± 0.016,12.4,1.2,1.0

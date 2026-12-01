@@ -1,0 +1,3 @@
+experimento,dice_entreno,dice_prueba,brecha
+sin_aug,0.973 ± 0.019,0.705 ± 0.085,0.267 ± 0.087
+con_aug,0.948 ± 0.016,0.747 ± 0.065,0.201 ± 0.061
