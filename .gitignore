@@ -17,9 +17,17 @@ __pycache__/
 *.pt
 !/models/resnet34-imagenet/fold[0-8].pt
 
-/resultados/*
-!/resultados/unet_encoder/
-/resultados/unet_encoder/*
-!/resultados/unet_encoder/comparacion_global.csv
+/resultados/**
+!/resultados/**/
+!/resultados/**/*.png
+!/resultados/anotacion/comparacion_sam_medsam.csv
+!/resultados/unet/comparacion_80_vs_150_epocas.csv
+!/resultados/unet/sin_aug/metricas.csv
+!/resultados/unet/con_aug/metricas.csv
+!/resultados/unet/primera_corrida_80ep/sin_aug/metricas.csv
+!/resultados/unet/primera_corrida_80ep/con_aug/metricas.csv
+!/resultados/unet_encoder/sin_aug/metricas.csv
+!/resultados/unet_encoder/con_aug/metricas.csv
 !/resultados/unet_encoder/comparacion_aug.csv
+!/resultados/unet_encoder/comparacion_global.csv
 !/resultados/unet_encoder/sobreajuste.csv
