@@ -11,7 +11,6 @@ El modelo candidato para la futura aplicación es un **ensamble de nueve U-Net 2
 | [models/](models/README.md) | Pesos del ensamble y especificación de entrada, inferencia y salida |
 | [notebooks/](notebooks/) | Anotación con SAM/MedSAM, U-Net desde cero y U-Net con encoder preentrenado, con sus salidas guardadas |
 | [METODOLOGIA.md](METODOLOGIA.md) | Datos, validación, decisiones y resultados |
-| [GUIA_CORRECCION.md](GUIA_CORRECCION.md) | Criterio y flujo de corrección manual en 3D Slicer |
 | [resultados/](resultados/) | Figuras y tablas principales para el artículo, organizadas por experimento |
 
 ## Descargar el proyecto y los pesos

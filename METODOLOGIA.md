@@ -402,7 +402,7 @@ el Dice entre la versión corregida y la desde cero (sesgo de anclaje, D9).
 | 2026-11-28 | Entorno instalado; datos explorados (9 pacientes, 181 cortes); confirmado big-endian; identificado plano semicoronal; decidido D3: espacio articular + corticales (opción C) |
 | 2026-11-28 | Prueba SAM vs MedSAM en SIJ_1: ambos producen máscaras más anchas que el criterio C (incluyen hueso de uno o ambos lados); SAM con bordes suaves y tendencia a extenderse al ilíaco; MedSAM más cercano a las corticales en varios cortes pero con bordes irregulares e islas. La corrección partirá de MedSAM en todos los pacientes (D9). SIJ_5 se anota desde cero sin ver sus máscaras |
 | 2026-11-28 | Cajas trazadas en los 9 pacientes (una por corte); reglas de límites anterior y posterior agregadas a D3; agregada D14 |
-| 2026-11-29 | Guía de corrección para dos anotadores; notebook 02 implementado (LOPO anidado, experimento con y sin augmentation); agregadas D15 y D16 |
+| 2026-11-29 | Implementación del notebook 02 con LOPO anidado y variantes con y sin augmentation (D15 y D16) |
 | 2026-11-29 | Agregada la diferencia relativa de área como métrica de la U-Net |
 | 2026-11-29 | Agregadas D18 (sin búsqueda de hiperparámetros; estabilidad entre semillas), D19 (modelo final decidido a priori) y D20 (despliegue posterior); notebook 02 con Dice de entrenamiento, métricas por corte y versiones; `requirements.txt` |
 | 2026-11-29 | Resultado preliminar (n = 5, referencia corregida): Dice SAM 0.630 ± 0.091 vs MedSAM 0.498 ± 0.052; contra la referencia ciega de SIJ_5, 0.644 vs 0.506. SAM supera a MedSAM pese a que la corrección partió de MedSAM. D10 simplificada a Dice, % borrado y % dibujado; tiempo solo descriptivo |
