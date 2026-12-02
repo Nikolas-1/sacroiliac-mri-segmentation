@@ -12,6 +12,7 @@ La [aplicación Streamlit](#aplicación-streamlit) usa un **ensamble de nueve U-
 | [notebooks/](notebooks/) | Anotación con SAM/MedSAM, U-Net desde cero y U-Net con encoder preentrenado, con sus salidas guardadas |
 | [METODOLOGIA.md](METODOLOGIA.md) | Datos, validación, decisiones y resultados |
 | [resultados/](resultados/) | Figuras y tablas principales para el artículo, organizadas por experimento |
+| [docs/](docs/) | [Artículo](docs/articulo.pdf) y [presentación](docs/presentacion.pptx) de la entrega final |
 | [app.py](app.py) | Aplicación Streamlit, con `sij_io.py` (lectura y escritura de volúmenes) y `sij_model.py` (inferencia del ensamble) |
 
 ## Descargar el proyecto y los pesos
