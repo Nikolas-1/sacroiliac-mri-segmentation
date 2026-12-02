@@ -27,12 +27,28 @@ class UNetEncoder(nn.Module):
         return logits[..., pad_h // 2:pad_h // 2 + height, pad_w // 2:pad_w // 2 + width]
 
 
+class CPUEnsemble:
+    def __init__(self, paths):
+        self.paths = paths
+
+    def __len__(self):
+        return len(self.paths)
+
+    def __iter__(self):
+        # Reuse one network to keep the hosted CPU process within its memory budget.
+        model = UNetEncoder().eval()
+        for path in self.paths:
+            model.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
+            yield model
+
+
 def load_models(device, weights=WEIGHTS):
     paths = [weights / f"fold{index}.pt" for index in range(9)]
     if any(not path.is_file() or path.stat().st_size < 1_000_000 for path in paths):
         raise ValueError("Faltan pesos del ensamble. Descarga los nueve checkpoints con Git LFS.")
     if device == "cpu":
         torch.set_num_threads(2)
+        return CPUEnsemble(paths)
     models = []
     for path in paths:
         model = UNetEncoder()
@@ -47,6 +63,9 @@ def segment(voxels, models, device, progress=None):
     neighbors = np.clip(centers[:, None] + np.array([-1, 0, 1]), 0, len(voxels) - 1)
     total = torch.zeros(voxels.shape, dtype=torch.float32, device=device)
     batch_size = 4
+    if device == "cpu":
+        height, width = voxels.shape[1:]
+        batch_size = max(1, min(batch_size, 4 * 512**2 // (height * width)))
     for index, model in enumerate(models, 1):
         for start in range(0, len(voxels), batch_size):
             stop = start + batch_size

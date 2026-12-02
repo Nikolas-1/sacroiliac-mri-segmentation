@@ -28,7 +28,7 @@ Los nueve archivos de pesos tienen unos 841 MiB en conjunto.
 
 ## Aplicación Streamlit
 
-Carga un volumen NIfTI o una carpeta DICOM desidentificada. Para DICOM, revisa las series y abre la STIR semicoronal. Con **Segmentar** se genera una máscara binaria que puedes revisar corte a corte y descargar en NIfTI. La aplicación también abre un caso preparado con su máscara ya calculada.
+Abre el **caso de demostración** para recorrer una máscara precalculada o elige **Segmentar mi estudio**. Carga una serie STIR semicoronal completa y desidentificada como un archivo NIfTI 3D (`.nii` o `.nii.gz`) o como una carpeta de archivos `.dcm`. Tras abrir el estudio, pulsa **Segmentar**. La app muestra el progreso y el tiempo de ejecución, el área predicha por corte y la descarga de la máscara. Para evaluar la predicción del estudio, puedes cargar una máscara manual binaria en NIfTI con la misma geometría y calcular el Dice del volumen y de cada corte.
 
 ### Preparar y abrir el caso de demostración
 
@@ -39,9 +39,17 @@ python prepare_demo.py "ruta/a/la/carpeta-dicom" .demo/fsfb
 python -m streamlit run app.py
 ```
 
-El script toma la única serie STIR semicoronal con geometría válida y produce `volume.nii.gz` y `mask.nii.gz` con encabezados nuevos. Para preparar el respaldo público, usa un volumen del dataset de Daniel Gut como entrada y `.demo/public` como destino. El visor indica cuándo un resultado está precalculado y cuál es su origen. Para mostrar el caso FSFB mediante el enlace en línea, hace falta autorización para ese medio y revisión de nombres u otros identificadores visibles en los píxeles.
+El script toma la única serie STIR semicoronal con geometría válida y produce `volume.nii.gz` y `mask.nii.gz` con encabezados nuevos. El visor indica cuándo un resultado está precalculado y cuál es su origen. La carpeta `.demo/` es local. Para alojar el caso FSFB hace falta autorización para ese medio y revisión de posibles identificadores visibles en los píxeles.
 
-### Docker y Render
+### Streamlit Community Cloud
+
+1. En [Streamlit Community Cloud](https://share.streamlit.io/), conecta la cuenta de GitHub que tiene acceso al repositorio y elige **Create app**.
+2. Selecciona este repositorio, la rama `main` y el archivo `cloud/streamlit_app.py`. En **Advanced settings**, elige **Python 3.13**. El archivo de dependencias junto a ese punto de entrada instala PyTorch para CPU. Los nueve checkpoints se recuperan mediante Git LFS. [Documentación de despliegue](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)
+3. Abre el ejemplo preparado y prueba también **Segmentar mi estudio** con un volumen desidentificado. El tiempo depende de los recursos del servidor y del tamaño del estudio.
+
+La copia incluida en `demo/public/` es el volumen SIJ_5 de Daniel Gut, convertido a NIfTI, acompañado de la máscara predicha por el modelo. El volumen y la máscara se incluyen para que el ejemplo pueda abrirse al desplegar la app. [Datos originales](https://data.mendeley.com/datasets/425fcppvkn/1) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es)
+
+### Docker local
 
 ```powershell
 git lfs pull
@@ -51,8 +59,6 @@ docker run --rm -p 127.0.0.1:8501:8501 --mount "type=bind,source=$demo,target=/v
 ```
 
 Abre `http://127.0.0.1:8501`. Docker ejecuta la inferencia en CPU. La ejecución local de Streamlit usa CUDA cuando está disponible.
-
-En GitHub, ejecuta el workflow **Docker de la demostración**. Publica una imagen privada en `ghcr.io/nikolas-1/sacroiliac-mri-segmentation:demo`. Crea un Web Service **Existing Image** en Render con credenciales de lectura de GHCR, el plan inicial de 2 CPU y 4 GB, y la comprobación de salud `/_stcore/health`. Monta un disco persistente en `/var/data/demo`, concede acceso de lectura al usuario del contenedor y transfiere el par preparado a `public/` o `fsfb/` dentro del disco. Activa `SIJ_FSFB_AUTHORIZED=1` solo para la copia FSFB aprobada para ese enlace. Si falta esa configuración, el visor en línea usa `public/`. Las cargas de los visitantes usan almacenamiento temporal del contenedor y no se guardan en el disco de la demo.
 
 ## Entorno
 

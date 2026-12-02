@@ -80,6 +80,52 @@ def nifti_bytes(voxels, volume):
     return gzip.compress(image.to_bytes(), mtime=0)
 
 
+def read_aligned_mask(content, volume):
+    mask = read_nifti(content)
+    if (
+        mask.voxels.shape != volume.voxels.shape
+        or not np.allclose(mask.affine, volume.affine, rtol=0, atol=1e-4)
+        or mask.units != volume.units
+    ):
+        raise ValueError("La máscara debe usar las mismas dimensiones, orientación y espaciado que la resonancia.")
+    if not np.logical_or(mask.voxels == 0, mask.voxels == 1).all():
+        raise ValueError("Carga una máscara binaria con valores 0 para el fondo y 1 para las articulaciones.")
+    return mask.voxels.astype(np.uint8)
+
+
+def remove_frame_artifact(mask):
+    # The artifact spans all four in-plane faces and stays at the outer edge.
+    faces = (mask[:, 0, :], mask[:, -1, :], mask[:, :, 0], mask[:, :, -1])
+    if any(np.count_nonzero(face) < face.size / 2 for face in faces):
+        return mask
+    margin = max(1, int(min(mask.shape[1:]) * 0.02))
+    if min(mask.shape[1:]) <= 2 * margin:
+        return mask
+    labels = sitk.GetArrayFromImage(sitk.ConnectedComponent(sitk.GetImageFromArray(mask)))
+    candidates = None
+    for face in (labels[:, 0, :], labels[:, -1, :], labels[:, :, 0], labels[:, :, -1]):
+        ids, counts = np.unique(face, return_counts=True)
+        spanning = set(ids[(ids != 0) & (counts >= face.size / 2)])
+        candidates = spanning if candidates is None else candidates & spanning
+    interior = set(np.unique(labels[:, margin:-margin, margin:-margin]))
+    frame = candidates - interior
+    if not frame:
+        return mask
+    return np.where(np.isin(labels, list(frame)), 0, mask).astype(np.uint8)
+
+
+def dice_by_cut(predicted, reference):
+    axes = (1, 2)
+    intersection = np.count_nonzero(predicted & reference, axis=axes)
+    denominator = np.count_nonzero(predicted, axis=axes) + np.count_nonzero(reference, axis=axes)
+    by_cut = np.divide(
+        2 * intersection, denominator,
+        out=np.full(len(denominator), np.nan), where=denominator != 0,
+    )
+    total = int(denominator.sum())
+    return 2 * int(intersection.sum()) / total if total else np.nan, by_cut
+
+
 def _vector(value, length):
     items = np.array([float(item) for item in value.split("\\")])
     if len(items) != length or not np.isfinite(items).all():

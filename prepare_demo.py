@@ -5,7 +5,7 @@ from pathlib import Path
 
 import torch
 
-from sij_io import inspect_dicom, load_dicom, nifti_bytes, normalize_volume, read_nifti
+from sij_io import inspect_dicom, load_dicom, nifti_bytes, normalize_volume, read_nifti, remove_frame_artifact
 from sij_model import load_models, segment
 
 
@@ -33,7 +33,7 @@ def main():
     if device == "auto":
         device = "cuda" if torch.cuda.is_available() else "cpu"
     models = load_models(device)
-    mask = segment(normalize_volume(volume.voxels), models, device)
+    mask = remove_frame_artifact(segment(normalize_volume(volume.voxels), models, device))
     prepared_volume = nifti_bytes(volume.voxels, volume)
     prepared_mask = nifti_bytes(mask, volume)
     args.destination.mkdir(parents=True, exist_ok=True)

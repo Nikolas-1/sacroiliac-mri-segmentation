@@ -9,7 +9,10 @@ import numpy as np
 from streamlit.testing.v1 import AppTest
 import torch
 
-from sij_io import Volume, _order_slices, nifti_bytes, normalize_volume, read_nifti
+from sij_io import (
+    Volume, _order_slices, dice_by_cut, nifti_bytes, normalize_volume,
+    read_aligned_mask, read_nifti, remove_frame_artifact,
+)
 from sij_model import segment
 
 
@@ -55,6 +58,35 @@ class GeometryTests(TestCase):
         for positions in ([0, 1, 1, 2], [0, 1, 2, 4]):
             with self.subTest(positions=positions), self.assertRaisesRegex(ValueError, "saltos"):
                 _order_slices(self.series(positions))
+
+
+class MaskTests(TestCase):
+    def test_removes_frame_and_keeps_separate_predictions(self):
+        mask = np.zeros((3, 12, 12), dtype=np.uint8)
+        mask[:, [0, -1], :] = mask[:, :, [0, -1]] = 1
+        mask[1, 4:8, 4:8] = 1
+        cleaned = remove_frame_artifact(mask)
+        self.assertEqual(cleaned.sum(), 16)
+        np.testing.assert_array_equal(cleaned[1, 4:8, 4:8], 1)
+        mask[1, :5, 5] = 1
+        np.testing.assert_array_equal(remove_frame_artifact(mask), mask)
+
+    def test_dice_reports_missing_when_both_masks_are_empty(self):
+        prediction = np.zeros((3, 2, 2), dtype=np.uint8)
+        reference = prediction.copy()
+        prediction[:2, 0, 0] = 1
+        reference[0, 0, :] = 1
+        volume_dice, by_cut = dice_by_cut(prediction, reference)
+        self.assertEqual(volume_dice, 0.5)
+        np.testing.assert_allclose(by_cut, [2 / 3, 0, np.nan])
+
+    def test_reference_requires_binary_values_and_same_geometry(self):
+        volume = Volume(np.zeros((2, 3, 4), dtype=np.uint8), np.eye(4), "mm")
+        changed = Volume(volume.voxels, np.diag([2, 1, 1, 1]), "mm")
+        with self.assertRaisesRegex(ValueError, "mismas dimensiones"):
+            read_aligned_mask(nifti_bytes(changed.voxels, changed), volume)
+        with self.assertRaisesRegex(ValueError, "binaria"):
+            read_aligned_mask(nifti_bytes(np.full_like(volume.voxels, 2), volume), volume)
 
 
 class EnsembleTests(TestCase):
