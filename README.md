@@ -2,7 +2,7 @@
 
 Proyecto académico de MINE-4210 · Análisis con Deep Learning. Documenta la anotación asistida con SAM y MedSAM y compara variantes de U-Net 2.5D para segmentar la región anatómica de ambas articulaciones sacroilíacas en RM.
 
-El modelo candidato para la futura aplicación es un **ensamble de nueve U-Net 2.5D con encoder ResNet34 preentrenado en ImageNet**, entrenadas con *data augmentation*. La evaluación interna usa nueve pacientes con validación *leave-one-patient-out*. El Dice 3D medio de los modelos de fold fue **0.747 ± 0.065**. El ensamble sigue pendiente de evaluación externa. [Resultados agregados](resultados/unet_encoder/comparacion_global.csv)
+La [aplicación Streamlit](#aplicación-streamlit) usa un **ensamble de nueve U-Net 2.5D con encoder ResNet34 preentrenado en ImageNet**, entrenadas con *data augmentation*. La evaluación interna usa nueve pacientes con validación *leave-one-patient-out*. El Dice 3D medio de los modelos de fold fue **0.747 ± 0.065**. El ensamble sigue pendiente de evaluación externa. [Resultados agregados](resultados/unet_encoder/comparacion_global.csv)
 
 ## Contenido
 
@@ -12,6 +12,7 @@ El modelo candidato para la futura aplicación es un **ensamble de nueve U-Net 2
 | [notebooks/](notebooks/) | Anotación con SAM/MedSAM, U-Net desde cero y U-Net con encoder preentrenado, con sus salidas guardadas |
 | [METODOLOGIA.md](METODOLOGIA.md) | Datos, validación, decisiones y resultados |
 | [resultados/](resultados/) | Figuras y tablas principales para el artículo, organizadas por experimento |
+| [app.py](app.py) | Aplicación Streamlit, con `sij_io.py` (lectura y escritura de volúmenes) y `sij_model.py` (inferencia del ensamble) |
 
 ## Descargar el proyecto y los pesos
 
