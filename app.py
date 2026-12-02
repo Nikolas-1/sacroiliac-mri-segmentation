@@ -74,10 +74,12 @@ def set_study(volume, title, note, can_segment, mask=None):
         "note": note,
         "can_segment": can_segment and len(volume.voxels) > 1,
         "mask": mask,
+        "precomputed": mask is not None,
     }
     st.session_state.slice_number = suggested_slice(volume.voxels, mask)
     st.session_state.pop("correct_orientation", None)
     st.session_state.pop("display_mode", None)
+    st.session_state.pop("mask_opacity", None)
     st.session_state.pop("mask_download", None)
     st.session_state.pop("reference_upload", None)
     st.session_state.upload_open = False
@@ -112,6 +114,7 @@ def clear_session():
 
 def show_upload():
     st.subheader("Carga la resonancia")
+    st.write("Al segmentar, el modelo marca las articulaciones en la serie completa. Podrás comparar cada corte con la RM original y descargar la máscara.")
     fmt = st.radio("Formato de entrada", ("Archivo NIfTI", "Carpeta DICOM"), horizontal=True)
     st.caption(
         "Sube un archivo 3D con todos los cortes de la serie STIR semicoronal."
@@ -212,38 +215,68 @@ def make_prediction(study):
         lock.release()
 
 
-def show_case_quality(study, cut):
-    st.subheader("Evaluación del estudio")
-    with st.expander("Comparar con una máscara de referencia"):
-        st.caption("Sube una anotación manual desidentificada en NIfTI binario del mismo estudio y con la misma geometría.")
+def show_reference_comparison(study, cut):
+    st.subheader("Revisión de la segmentación")
+    st.write(
+        "Esta máscara se generó antes de la demostración. Recorre los cortes y compara la zona marcada con la RM original."
+        if study["precomputed"] else
+        "La zona turquesa señala dónde el modelo identificó las articulaciones. Recorre los cortes para revisar sus bordes en la RM original."
+    )
+    with st.expander("Comparar con una anotación manual"):
+        st.write("Carga una máscara manual desidentificada en NIfTI binario del mismo estudio y con la misma geometría.")
         reference = st.file_uploader(
             "Máscara de referencia", type=["nii", "nii.gz"], key="reference_upload",
-            on_change=lambda: study.pop("dice", None),
+            on_change=lambda: study.pop("comparison", None),
         )
-        if st.button("Calcular Dice", disabled=reference is None):
+        if st.button("Medir coincidencia", disabled=reference is None):
             try:
                 if reference.size > MAX_UPLOAD_BYTES:
                     raise ValueError("La máscara supera 200 MiB.")
                 with st.spinner("Comparando máscaras…"):
                     aligned = read_aligned_mask(reference.getvalue(), study["volume"])
-                    study["dice"] = dice_by_cut(study["mask"], aligned)
+                    volume_dice, per_cut = dice_by_cut(study["mask"], aligned)
+                    study["comparison"] = (aligned, volume_dice, per_cut)
             except ValueError as error:
                 st.error(str(error))
-    if "dice" not in study:
-        st.info("Segmentación sin referencia manual. Puedes revisar la predicción y su extensión. El Dice requiere una anotación del mismo estudio.")
+    if "comparison" not in study:
+        st.caption("Aún no hay una anotación manual cargada. Puedes añadirla para medir cuánto coincide con la máscara del modelo.")
         return
-    volume_dice, per_cut = study["dice"]
+    aligned, volume_dice, per_cut = study["comparison"]
     cut_dice = per_cut[cut - 1]
-    st.metric("Dice del volumen", "—" if np.isnan(volume_dice) else f"{volume_dice:.3f}")
-    st.metric(f"Dice del corte {cut}", "—" if np.isnan(cut_dice) else f"{cut_dice:.3f}")
-    st.caption("El Dice mide el solapamiento desde 0 (ninguno) hasta 1 (total). Se muestra «—» cuando ambas máscaras están vacías.")
+    st.write("El Dice mide cuánto coinciden las dos máscaras, de 0 (sin coincidencia) a 1 (coincidencia total). «—» indica que ambas máscaras están vacías.")
+    whole, current = st.columns(2)
+    whole.metric("Coincidencia del volumen · Dice", "—" if np.isnan(volume_dice) else f"{volume_dice:.3f}")
+    current.metric(f"Coincidencia del corte {cut} · Dice", "—" if np.isnan(cut_dice) else f"{cut_dice:.3f}")
+    labels = study["mask"][cut - 1] + 2 * aligned[cut - 1]
+    _, model_only, manual_only, shared = np.bincount(labels.ravel(), minlength=4)
+    st.markdown(f"**Comparación en el corte {cut}**")
+    st.table({
+        "Zona marcada": ["Por ambas máscaras", "Solo por el modelo", "Solo en la anotación manual"],
+        "Píxeles": [int(shared), int(model_only), int(manual_only)],
+    })
 
 
 def show_area_profile(areas, volume, cut):
     unit = "mm²" if volume.units == "mm" else "píxeles"
     scale = np.linalg.norm(np.cross(volume.affine[:3, 0], volume.affine[:3, 1])) if unit == "mm²" else 1
-    st.subheader("Área segmentada por corte")
-    st.caption(f"{np.count_nonzero(areas)} de {len(areas)} cortes con predicción. El punto oscuro identifica el corte abierto.")
+    st.subheader("Área marcada por corte")
+    st.write(
+        "Cada punto indica cuánta área marcó el modelo en un corte. Un valor alto significa una zona marcada más grande. "
+        "Para comprobar si sigue la articulación, revisa ese corte en la RM original. En cero, la máscara está vacía en ese corte."
+    )
+    st.caption(
+        f"{np.count_nonzero(areas)} de {len(areas)} cortes con predicción. "
+        "El punto oscuro indica el corte abierto. Selecciona otro punto para abrirlo."
+    )
+    chart_key = f"area_profile_{cut}"
+
+    def open_selected_cut():
+        points = st.session_state[chart_key].selection.get("selected_cut")
+        if isinstance(points, list) and points and isinstance(points[0], dict):
+            selected = points[0].get("corte")
+            if isinstance(selected, int) and 1 <= selected <= len(areas):
+                st.session_state.slice_number = selected
+
     axes = {
         "x": {"field": "corte", "type": "quantitative", "title": "Corte", "axis": {"format": "d", "tickMinStep": 1}},
         "y": {"field": "area", "type": "quantitative", "title": f"Área ({unit})"},
@@ -257,11 +290,17 @@ def show_area_profile(areas, volume, cut):
         "height": 190,
         "encoding": axes,
         "layer": [
-            {"mark": {"type": "line", "point": True, "color": "#00786A"}},
-            {"transform": [{"filter": {"field": "corte", "equal": cut}}],
-             "mark": {"type": "point", "filled": True, "size": 100, "color": "#142C27"}},
+            {"mark": {"type": "line", "color": "#00786A"}},
+            {
+                "params": [{"name": "selected_cut", "select": {"type": "point", "fields": ["corte"], "toggle": False, "clear": False}}],
+                "mark": {"type": "point", "filled": True, "cursor": "pointer"},
+                "encoding": {
+                    "color": {"condition": {"test": f"datum.corte === {cut}", "value": "#142C27"}, "value": "#00786A"},
+                    "size": {"condition": {"test": f"datum.corte === {cut}", "value": 125}, "value": 72},
+                },
+            },
         ],
-    }, width="stretch")
+    }, width="stretch", key=chart_key, on_select=open_selected_cut)
 
 st.title("Segmentación sacroilíaca")
 st.caption("Visor académico de resonancia magnética")
@@ -288,7 +327,7 @@ with st.expander("Cómo usar la aplicación", expanded=study is None):
         "1. **Elige un estudio.** El caso de demostración abre una predicción ya preparada. Para analizar un caso nuevo, usa una copia desidentificada.\n"
         "2. **Carga una serie STIR semicoronal completa.** Usa un solo archivo NIfTI 3D (`.nii` o `.nii.gz`) o selecciona la carpeta con los cortes DICOM (`.dcm`). Si hay varias series, elige la STIR semicoronal.\n"
         "3. **Pulsa Segmentar.** En una prueba local en CPU, un estudio de 23 cortes tardó cerca de 1 min 40 s. El tiempo depende del estudio y del equipo. La app muestra el avance y el tiempo de tu resultado.\n"
-        "4. **Revisa la máscara.** Recorre los cortes, compara con la RM original y descarga el NIfTI. Si tienes una anotación del mismo estudio, puedes calcular el Dice."
+        "4. **Revisa la máscara.** Usa Comparar para ver el mismo corte en las dos imágenes. Puedes abrir cada vista por separado, descargar la máscara y medir la coincidencia si tienes una anotación del mismo estudio."
     )
 if st.session_state.get("upload_open"):
     with st.container(border=True):
@@ -316,47 +355,53 @@ if "elapsed" in study:
 mask = study["mask"]
 voxel_data = study["display"]
 total, height, width = voxel_data.shape
-metadata = f"{total} cortes · {width} × {height} píxeles"
-view, controls = st.columns([3, 1], gap="large")
-with controls:
-    st.markdown("**Vista**")
+
+with st.container(width=1160):
     if mask is not None:
         mode = st.radio(
-            "Vista de la resonancia", ("RM con máscara", "RM original"),
-            key="display_mode", label_visibility="collapsed",
+            "Vista de la resonancia", ("Comparar", "RM original", "RM con máscara"),
+            key="display_mode", horizontal=True,
         )
     else:
         mode = "RM original"
-    st.caption(metadata)
+    slice_control, opacity_control = st.columns([2, 1], gap="large")
+    if total > 1:
+        cut = slice_control.slider("Corte", 1, total, key="slice_number")
+    else:
+        cut = 1
     if mask is not None:
-        st.caption("Turquesa · Región marcada por el modelo")
+        opacity = opacity_control.slider(
+            "Opacidad de la máscara (%)", 0, 100, value=55, step=5, key="mask_opacity",
+            disabled=mode == "RM original",
+        ) / 100
+
+    st.caption(f"Corte {cut} de {total} · {width} × {height} píxeles")
+    grey = np.asarray(voxel_data[cut - 1] * 255, dtype=np.uint8)
+    if mask is not None and mode != "RM original":
+        frame = np.repeat(grey[:, :, None], 3, axis=2)
+        region = mask[cut - 1].astype(bool)
+        frame[region] = (frame[region] * (1 - opacity) + np.array([48, 224, 191]) * opacity).astype(np.uint8)
+        if mode == "Comparar":
+            original, marked = st.columns(2, gap="medium")
+            original.markdown("**RM original**")
+            original.image(grey, width="stretch")
+            marked.markdown("**RM con máscara**")
+            marked.image(frame, width="stretch")
+        else:
+            st.image(frame, width=760)
+    else:
+        st.image(grey, width=760)
+
+    if mask is not None:
+        if not mask[cut - 1].any():
+            st.caption("La máscara está vacía en este corte.")
         if "mask_download" not in st.session_state:
             st.session_state.mask_download = nifti_bytes(mask, study["volume"])
         st.download_button(
             "Descargar máscara NIfTI", data=st.session_state.mask_download, file_name="mascara-sacroiliaca.nii.gz",
-            mime="application/gzip", on_click="ignore", width="stretch",
+            mime="application/gzip", on_click="ignore",
         )
         if not mask.any():
             st.warning("El modelo devolvió una máscara vacía. Puedes revisar el volumen original.")
-
-with view:
-    if total > 1:
-        cut = st.slider("Corte", 1, total, key="slice_number")
-    else:
-        cut = 1
-        st.caption("Corte 1 de 1")
-    grey = np.asarray(voxel_data[cut - 1] * 255, dtype=np.uint8)
-    frame = grey
-    if mode == "RM con máscara":
-        frame = np.repeat(grey[:, :, None], 3, axis=2)
-        region = mask[cut - 1].astype(bool)
-        frame[region] = (frame[region] * 0.45 + np.array([48, 224, 191]) * 0.55).astype(np.uint8)
-    st.image(frame, caption=f"Corte {cut} de {total} · {mode}", width=560)
-    if mask is not None and not mask[cut - 1].any():
-        st.caption("Sin predicción en este corte")
-
-if mask is not None:
-    with controls:
-        show_case_quality(study, cut)
-    with view:
         show_area_profile(np.count_nonzero(mask, axis=(1, 2)), study["volume"], cut)
+        show_reference_comparison(study, cut)

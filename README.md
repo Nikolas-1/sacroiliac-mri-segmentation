@@ -28,7 +28,9 @@ Los nueve archivos de pesos tienen unos 841 MiB en conjunto.
 
 ## Aplicación Streamlit
 
-Abre el **caso de demostración** para recorrer una máscara precalculada o elige **Segmentar mi estudio**. Carga una serie STIR semicoronal completa y desidentificada como un archivo NIfTI 3D (`.nii` o `.nii.gz`) o como una carpeta de archivos `.dcm`. Tras abrir el estudio, pulsa **Segmentar**. La app muestra el progreso y el tiempo de ejecución, el área predicha por corte y la descarga de la máscara. Para evaluar la predicción del estudio, puedes cargar una máscara manual binaria en NIfTI con la misma geometría y calcular el Dice del volumen y de cada corte.
+Abre el **caso de demostración** para recorrer una máscara precalculada o elige **Segmentar mi estudio**. Carga una serie STIR semicoronal completa y desidentificada como un archivo NIfTI 3D (`.nii` o `.nii.gz`) o como una carpeta de archivos `.dcm`. Tras abrir el estudio, pulsa **Segmentar**. La app muestra el progreso y el tiempo de ejecución.
+
+**Comparar** muestra el mismo corte lado a lado, con y sin máscara. También puedes abrir cada vista por separado y ajustar la opacidad. La gráfica muestra cuánto marcó el modelo en cada corte y permite abrirlo al seleccionar un punto. Puedes descargar la máscara o cargar una anotación manual binaria en NIfTI con la misma geometría para ver la coincidencia del volumen y del corte abierto.
 
 ### Preparar y abrir el caso de demostración
 
