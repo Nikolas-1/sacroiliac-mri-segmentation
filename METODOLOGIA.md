@@ -76,7 +76,7 @@ Estados: ✅ decidida · ⏳ pendiente · 🔄 corrige algo de la propuesta
 | Cuantificación de la corrección | Notebook 01 §6 | ✅ comparación contra la referencia corregida y la referencia desde cero de SIJ_5 |
 | U-Net 2.5D desde cero con LOPO anidado | `notebooks/02_unet_25d.ipynb` y `notebooks/02_unet_25d_largo.ipynb` | ✅ 80 y 150 épocas, 9 folds por variante, con y sin augmentation (D21) |
 | U-Net 2.5D con encoder preentrenado | `notebooks/03_unet_encoder_preentrenado.ipynb` | ✅ 150 épocas, 9 folds por variante, con y sin augmentation (D22–D23) |
-| Despliegue | Aplicación web | ⏳ después de los resultados (D20) |
+| Despliegue | Aplicación Streamlit (`app.py`) | ✅ visor, demo precalculada, Community Cloud y Docker (D20) |
 
 ## 4. Decisiones
 
@@ -289,10 +289,19 @@ el Dice entre la versión corregida y la desde cero (sesgo de anclaje, D9).
   augmentation es la candidata para la siguiente etapa. El desempeño reportado en D23 corresponde a los
   modelos individuales de cada fold. El ensamble queda pendiente de evaluación en una cohorte independiente.
 
-### D20 · Despliegue ⏳ (posterior a los resultados del modelo)
-- Se desplegará una aplicación una vez existan los modelos definitivos, usando el modelo de D19.
-- Arquitectura prevista: interfaz web para el usuario clínico que recibe un volumen, aplica el mismo preprocesamiento
-  del entrenamiento (D8 y D22), muestra la segmentación superpuesta por corte y entrega un resumen y la máscara descargable.
+### D20 · Despliegue ✅ (2026-12-01)
+- **Decisión.** Aplicación Streamlit (`app.py`) que usa el ensamble de D19: promedia las probabilidades de los nueve
+  modelos ResNet34 con augmentation y umbraliza en 0.5. La lectura y escritura de volúmenes está en `sij_io.py` y la
+  inferencia en `sij_model.py`.
+- **Entrada.** Volumen NIfTI 3D o carpeta DICOM. Con DICOM, la app agrupa las series, ordena los cortes por su posición,
+  verifica la geometría y propone la serie STIR semicoronal. Solo acepta estudios que el usuario declara desidentificados
+  y revisa los encabezados DICOM correspondientes.
+- **Inferencia.** Mismo preprocesamiento del entrenamiento (D8 y D22) y entrada 2.5D. Un posprocesamiento elimina un
+  artefacto de marco que recorre los cuatro bordes de la imagen. Este paso no se aplicó en la validación de D23.
+- **Salida.** RM original y RM con máscara lado a lado, área marcada por corte, descarga de la máscara NIfTI con la
+  geometría de la entrada y comparación opcional con una anotación manual (Dice del volumen y del corte).
+- **Despliegue.** Streamlit Community Cloud y Docker en CPU con el ejemplo público (SIJ_5), y ejecución local con GPU
+  cuando está disponible. El caso de la FSFB solo se abre en local, salvo autorización expresa.
 
 ### D21 · De 80 a 150 épocas con la U-Net desde cero ✅ (2026-11-30)
 
@@ -411,3 +420,5 @@ el Dice entre la versión corregida y la desde cero (sesgo de anclaje, D9).
 | 2026-11-30 | Evaluada la U-Net desde cero a 80 épocas. La pérdida seguía bajando y la selección de varios checkpoints era temprana. Se configuró la corrida de 150 épocas con selección desde la época 40 y se retomó localmente desde los resultados de Drive (D21). |
 | 2026-11-30 | La corrida larga mejoró el Dice medio, pero persistieron siete predicciones vacías entre las dos variantes. Se implementó el notebook 03 con ResNet34 preentrenado en ImageNet y se comprobó el funcionamiento con CUDA en la RTX 3060 (D22). |
 | 2026-11-30 | Completados los 18 folds del notebook 03, todos al primer intento. Dice de prueba medio de 0.705 sin augmentation y 0.747 con augmentation. Se guardaron la comparación pareada, las curvas y las figuras en `resultados/unet_encoder/` (D23). |
+| 2026-12-01 | Implementada la aplicación Streamlit con el ensamble de D19, lectura NIfTI y DICOM, demo precalculada y despliegue en Community Cloud y Docker (D20). |
+| 2026-12-02 | Agregadas al repositorio las figuras del flujo de la solución y de la comparación global usadas en el artículo (`resultados/figuras/`). |
