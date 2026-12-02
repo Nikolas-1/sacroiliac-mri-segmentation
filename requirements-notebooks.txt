@@ -2,7 +2,6 @@
 monai==1.6.2
 scipy
 scikit-image
-SimpleITK
 pandas
 matplotlib
 tqdm

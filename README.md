@@ -24,7 +24,35 @@ cd sacroiliac-mri-segmentation
 git lfs pull
 ```
 
-Los nueve archivos de pesos tienen unos 841 MiB en conjunto. El repositorio contiene los artefactos para integrar el modelo más adelante. La interfaz de Streamlit queda para una etapa posterior.
+Los nueve archivos de pesos tienen unos 841 MiB en conjunto.
+
+## Aplicación Streamlit
+
+Carga un volumen NIfTI o una carpeta DICOM desidentificada. Para DICOM, revisa las series y abre la STIR semicoronal. Con **Segmentar** se genera una máscara binaria que puedes revisar corte a corte y descargar en NIfTI. La aplicación también abre un caso preparado con su máscara ya calculada.
+
+### Preparar y abrir el caso de demostración
+
+Desde la raíz del repositorio y con el entorno instalado:
+
+```powershell
+python prepare_demo.py "ruta/a/la/carpeta-dicom" .demo/fsfb
+python -m streamlit run app.py
+```
+
+El script toma la única serie STIR semicoronal con geometría válida y produce `volume.nii.gz` y `mask.nii.gz` con encabezados nuevos. Para preparar el respaldo público, usa un volumen del dataset de Daniel Gut como entrada y `.demo/public` como destino. El visor indica cuándo un resultado está precalculado y cuál es su origen. Para mostrar el caso FSFB mediante el enlace en línea, hace falta autorización para ese medio y revisión de nombres u otros identificadores visibles en los píxeles.
+
+### Docker y Render
+
+```powershell
+git lfs pull
+docker build -t sacroiliac-demo .
+$demo = (Resolve-Path .demo).Path
+docker run --rm -p 127.0.0.1:8501:8501 --mount "type=bind,source=$demo,target=/var/data/demo,readonly" -e SIJ_PUBLIC_HOST=0 sacroiliac-demo
+```
+
+Abre `http://127.0.0.1:8501`. Docker ejecuta la inferencia en CPU. La ejecución local de Streamlit usa CUDA cuando está disponible.
+
+En GitHub, ejecuta el workflow **Docker de la demostración**. Publica una imagen privada en `ghcr.io/nikolas-1/sacroiliac-mri-segmentation:demo`. Crea un Web Service **Existing Image** en Render con credenciales de lectura de GHCR, el plan inicial de 2 CPU y 4 GB, y la comprobación de salud `/_stcore/health`. Monta un disco persistente en `/var/data/demo`, concede acceso de lectura al usuario del contenedor y transfiere el par preparado a `public/` o `fsfb/` dentro del disco. Activa `SIJ_FSFB_AUTHORIZED=1` solo para la copia FSFB aprobada para ese enlace. Si falta esa configuración, el visor en línea usa `public/`. Las cargas de los visitantes usan almacenamiento temporal del contenedor y no se guardan en el disco de la demo.
 
 ## Entorno
 

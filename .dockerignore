@@ -1,0 +1,10 @@
+**
+!app.py
+!sij_io.py
+!sij_model.py
+!requirements.txt
+!.streamlit/
+!.streamlit/config.toml
+!models/
+!models/resnet34-imagenet/
+!models/resnet34-imagenet/fold[0-8].pt
